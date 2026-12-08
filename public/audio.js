@@ -81,6 +81,12 @@ const TRACKS={
     H[k].forEach((n,j)=>{ piano(t+j*q,N(n),q*0.9,0.05); piano(t+j*q+q/2,N(H[k][(j+2)%4]),q*0.4,0.035); }); return 4*q; }},
   // 보이저: 깊은 우주의 지속음 위에 가끔 신호음
   voyager:{bar(i,t){ pad(t,[N('E2'),N('B2'),N('F#3')],9.5,0.04,480); if(i%2) bell(t+2+rnd()*4,mtof(N('B5')),0.025,1.8); return 9; }},
+  // 화성: 낮게 부는 바람과 먼 지속음
+  mars:{bar(i,t){ const g=trackGain; const src=ctx.createBufferSource(); src.buffer=noise(); src.loop=true; const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=0.6;
+    bp.frequency.setValueAtTime(320+rnd()*200,t); bp.frequency.linearRampToValueAtTime(220+rnd()*300,t+5); bp.frequency.linearRampToValueAtTime(300+rnd()*200,t+10);
+    const wg=ctx.createGain(); wg.gain.setValueAtTime(0,t); wg.gain.linearRampToValueAtTime(0.05+rnd()*0.03,t+3); wg.gain.linearRampToValueAtTime(0.03,t+7); wg.gain.linearRampToValueAtTime(0,t+10.5);
+    src.connect(bp); bp.connect(wg); wg.connect(g); src.start(t); src.stop(t+11);
+    pad(t,[N('C2'),N('G2'),N('D3')],10.5,0.035,520); if(i%2) bell(t+3+rnd()*3,mtof(N('G5')),0.025,1.8); return 10; }},
   // 사진: 거의 고요하게, 높고 맑은 화음
   photo:{bar(i,t){ pad(t,[N('A3'),N('E4'),N('B4'),N('C#5')],12.5,0.03,1400); bell(t+3,mtof(N('E6')),0.025,2.4); return 12; }},
   // 이 점에 부치는 글: 사티 「짐노페디」 1번의 반주와 첫 선율
@@ -119,6 +125,7 @@ const SFX={
   flyby(o){ const t=ctx.currentTime, f=o&&o.planet==='saturn'? 330 : 240; nz(t,2.2,{f0:1800,f1:300,q:1.2,vel:0.25,a:0.9,pan:-0.8,pan1:0.8}); sweep(t,f*1.25,f*0.75,2.2,0.09,'triangle'); },
   beep(){ const t=ctx.currentTime; [0,0.16].forEach(x=>voice(t+x,1320,0.06,{dest:sfxBus,vel:0.05,a:0.004,r:0.05,send:0.5})); },
   shutter(){ const t=ctx.currentTime; [0,0.09].forEach(x=>nz(t+x,0.05,{type:'highpass',f0:2500,f1:2400,q:0.5,vel:0.35,a:0.002,send:0.2})); },
+  ping(o){ const t=ctx.currentTime, k=(o&&o.i)||0; bell(t,mtof(N('D5')+[0,2,4,7,9,12,14,16,19,21,24][k%11]),0.06,1.2,sfxBus); },
   turn(){ const t=ctx.currentTime; sweep(t,180,260,1.6,0.05,'triangle'); }
 };
 

@@ -334,11 +334,12 @@ body.cosmic #labels{display:none}
   <button class="round" id="iClose" type="button"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></button>
   <div class="ihead"><img id="iThumb" alt=""><div><div class="kind" id="iKind"></div><div id="iName"></div><div id="iAlt"></div></div></div>
   <div class="tiles" id="iTiles"></div>
+  <div class="sec" id="iMars" hidden><h3 class="h3" id="iMarsT"></h3><div id="iMarsList"></div></div>
   <div class="cmp" id="iCmp"><h3 class="h3" id="iCmpT"></h3><div class="row" id="iCmpRow"></div></div>
   <dl id="iStats"></dl>
   <div class="sec" id="iMoonsWrap"><h3 class="h3" id="iMoonsT"></h3><div class="chips" id="iMoons"></div></div>
   <div class="sec"><h3 class="h3" data-i="latest"></h3><ul id="iNotes"></ul><div class="fallback" id="iFallback" hidden data-i="fallback"></div></div>
-  <div class="actions"><button class="txtbtn" id="parentBtn" type="button" hidden></button><button class="txtbtn" id="overviewBtn" type="button" data-i="overview"></button></div>
+  <div class="actions"><button class="primary" id="marsBtn" type="button" hidden></button><button class="txtbtn" id="parentBtn" type="button" hidden></button><button class="txtbtn" id="overviewBtn" type="button" data-i="overview"></button></div>
 </aside>
 
 <aside id="bday" hidden aria-live="polite">
@@ -363,7 +364,7 @@ body.cosmic #labels{display:none}
   <p class="line" id="introLine"></p>
   <div id="introEnd" hidden>
     <div class="word" data-i="title"></div>
-    <div class="actions"><button class="primary" id="startBtn" type="button" data-i="start"></button><button class="ghost" id="introBday" type="button" data-i="bdayAsk"></button><button class="linkbtn" id="introTour" type="button" data-i="tourLink"></button><button class="linkbtn" id="introHist" type="button"></button><button class="linkbtn" id="introVoy" type="button"></button></div>
+    <div class="actions"><button class="primary" id="startBtn" type="button" data-i="start"></button><button class="ghost" id="introBday" type="button" data-i="bdayAsk"></button><button class="linkbtn" id="introTour" type="button" data-i="tourLink"></button><button class="linkbtn" id="introHist" type="button"></button><button class="linkbtn" id="introVoy" type="button"></button><button class="linkbtn" id="introMars" type="button"></button></div>
   </div>
   <button class="ghost" id="skipBtn" type="button" data-i="skip"></button>
 </div>
@@ -397,8 +398,8 @@ body.cosmic #labels{display:none}
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="history-data.js?v=32"></script>
-<script src="history-i18n.js?v=32"></script>
+<script src="history-data.js?v=34"></script>
+<script src="history-i18n.js?v=34"></script>
 <script>
 (function(){
 'use strict';
@@ -561,6 +562,7 @@ const fmt=(n,d=0)=>n.toLocaleString(LOCALE[lang],{maximumFractionDigits:d,minimu
 const DEFAULT_SPEED=1/24; // 기본 시간 흐름: 1초에 1시간(대표 11-08)
 const state={mode:'compressed',sizeMul:1,speed:DEFAULT_SPEED,dir:1,paused:false,orbitMul:1,rotMul:1,showOrbits:true,showLabels:true,showMoons:true,showBelts:true,focus:null};
 let orbitDays=(Date.now()-J2000)/864e5, rotDays=orbitDays;
+let moonDays=null;   /* 연출 중에만 쓰는 위성 시계(없으면 orbitDays를 따른다) */
 const D={
   dist(au){ return state.mode==='real'? au*149.5978707 : 22*Math.sqrt(au); },
   rad(R){ return state.mode==='real'? R/1e6*state.sizeMul : Math.max(0.02,0.35*Math.sqrt(R/6371))*state.sizeMul; },
@@ -904,20 +906,22 @@ function buildStars(){ const n=MOBILE?6000:9000,pos=new Float32Array(n*3),col=ne
 
 function layout(){
   const sr=D.sunRad(); sun.mesh.scale.setScalar(sr); sun.glow.scale.setScalar(sr*9); sun.dispR=sr;
-  for(const b of bodies){ if(b.isSun||b.isMoon) continue;
+  for(const b of bodies){ if(b.isSun||b.isMoon||b.isSat) continue;
     const r=D.rad(b.R); b.dispR=r; b.mesh.scale.setScalar(r); if(b.clouds) b.clouds.scale.setScalar(r*1.006); if(b.atmo) b.atmo.scale.setScalar(r*(b.id==='earth'?1.02:1.03)); if(b.ring) b.ring.scale.setScalar(r);
     const arr=b.orbit.geometry.attributes.position.array; b.orbitAU.forEach((p,k)=>{ arr.set(mapAU(p),k*3); });
     b.orbit.geometry.attributes.position.needsUpdate=true; b.orbit.geometry.computeBoundingSphere();
     for(const m of b.moons){ const rr=D.rad(m.R),sq=m.squash||[1,1,1]; m.dispR=rr; m.mesh.scale.set(rr*sq[0],rr*sq[1],rr*sq[2]);
       const d=r*D.moonD(m.a/b.R); m.mesh.position.set(d,0,0); if(m.atmo){ m.atmo.position.set(d,0,0); m.atmo.scale.setScalar(rr*1.08); } m.orbit.scale.setScalar(d); } }
+  if(window.SATS&&SATS.ready) SATS.layout();
   layoutBelts(); controls.maxDistance=(state.mode==='real'?9000:140)*6; stars.scale.setScalar(state.mode==='real'?1e6:2e4);
 }
 const _v=new THREE.Vector3(),_q=new THREE.Quaternion();
 let jupiter;
 function update(){
   for(const b of bodies){
+    if(b.isSat) continue;
     if(b.isSun){ b.mesh.rotation.y=TAU*((rotDays*24/b.rot)%1); continue; }
-    if(b.isMoon){ let ang; if(b.lunar){ const Om=(125.08-0.0529538*orbitDays)*DEG; b.orbitFrame.rotation.y=Om; ang=(218.316+13.176396*orbitDays)*DEG-Om; } else ang=b.L0+TAU*(orbitDays/b.P%1); b.pivot.rotation.y=ang; continue; }
+    if(b.isMoon){ let ang; const md=moonDays??orbitDays; if(b.lunar){ const Om=(125.08-0.0529538*md)*DEG; b.orbitFrame.rotation.y=Om; ang=(218.316+13.176396*md)*DEG-Om; } else ang=b.L0+TAU*(md/b.P%1); b.pivot.rotation.y=ang; continue; }
     const p=mapAU(kepler(b.el,orbitDays)); b.group.position.set(p[0],p[1],p[2]);
     if(b.id==='earth'){ _v.copy(b.group.position).negate().applyQuaternion(_q.copy(b.pole.quaternion).invert());
       b.mesh.rotation.y=Math.atan2(-_v.z,_v.x)+(((rotDays%1)+1)%1)*TAU; b.clouds.rotation.y=b.mesh.rotation.y+rotDays*0.35;
@@ -926,6 +930,7 @@ function update(){
   }
   belts.tro.rotation.y=Math.atan2(-jupiter.group.position.z,jupiter.group.position.x);
   belts.ast.rotation.y=TAU*(orbitDays/1680%1); belts.kui.rotation.y=TAU*(orbitDays/(365.25*270)%1);
+  if(window.SATS&&SATS.ready) SATS.update();
 }
 
 /* ═════════ 카메라 이동·따라가기 ═════════ */
@@ -935,10 +940,12 @@ const fitK=()=> camera.aspect<1? Math.pow(1/camera.aspect,0.85) : 1; // 세로�
 const koreaDist=()=>earthB.dispR*(1+0.55*Math.sqrt(fitK())); // 지표 위 약 0.55~0.75 반지름: 한반도와 주변이 화면을 채움
 const homeDist=()=> (state.mode==='real'?2400:80)*(camera.aspect<1? Math.pow(1/camera.aspect,0.6):1);
 function viewDist(b){ const r=b.dispR||1; return (b.isSun? r*7 : b.isMoon? r*8 : b.ring? r*9 : r*6)*fitK(); }
-function focusOn(b){
+function focusOn(b,forceDir){
+  if(!forceDir&&b.isSat&&window.SATS&&SATS.viewDir) forceDir=SATS.viewDir(b);
   state.focus=b; const dir=camera.position.clone().sub(controls.target); if(dir.lengthSq()<1e-12) dir.set(0,0.4,1); dir.normalize();
   if(!b.isMoon&&!b.isSun){ dir.y=Math.max(dir.y,0.25); dir.normalize(); }
   if(b.ring){ const pole=new THREE.Vector3(0,1,0).applyQuaternion(b.pole.quaternion); if(pole.dot(dir)<0) pole.negate(); dir.addScaledVector(pole,0.7).normalize(); }
+  if(forceDir) dir.copy(forceDir).normalize();
   flight={t:0,fromT:controls.target.clone(),fromC:camera.position.clone(),dir,dist:viewDist(b)};
   controls.minDistance=(b.dispR||0.01)*1.15; $('bday').hidden=true; showInfo(b); markPicker(); hideToast(); closeSettings();
 }
@@ -987,6 +994,8 @@ $('tourBday').onclick=async()=>{ await endTour(); hideToast(); openBday(); };
 $('introBday').onclick=()=>{ finishIntro(); hideToast(); openBday(); };
 $('introHist').onclick=()=>{ finishIntro(); hideToast(); if(window.HIST) HIST.open(0); };
 $('introVoy').onclick=()=>{ finishIntro(); hideToast(); if(window.HIST) HIST.open(HIST_DATA.eras.findIndex(e=>e.id==='voyager')); };
+$('introMars').onclick=()=>{ finishIntro(); hideToast(); if(window.MARS) MARS.open(); };
+$('marsBtn').onclick=()=>{ if(window.MARS) MARS.open(); };
 $('voyBtn').onclick=()=>{ hideToast(); if(window.HIST) HIST.open(HIST_DATA.eras.findIndex(e=>e.id==='voyager')); };
 $('histBtn').onclick=()=>{ if(!window.HIST) return; if(HIST.active) HIST.close(); else { hideToast(); HIST.open(0); } };
 
@@ -1030,13 +1039,14 @@ function stepCamera(dt){
 /* ═════════ 이름표 ═════════ */
 const _p=new THREE.Vector3(),_pp=new THREE.Vector3(),_w=new THREE.Vector3();
 let hovered=null;
-function setHover(b){ hovered=b; canvas.classList.toggle('hover',!!b); }
+function setHover(b){ hovered=b; canvas.classList.toggle('hover',!!b); if(window.SATS&&SATS.ready) SATS.hover(b); }
 function updateLabels(){
   const w=canvas.clientWidth,h=canvas.clientHeight,f=h/(2*Math.tan(camera.fov*DEG/2));
   for(const b of bodies){
     const el=b.label; let show=state.showLabels;
     if(b.isMoon) show=show&&state.showMoons&&state.focus&&(state.focus===b.parent||state.focus.parent===b.parent);
     if(show&&!known(b)) show=false;
+    if(show&&b.isSat) show=!!(window.SATS&&SATS.labelOn(b));
     let pr=0;
     if(show){ worldPos(b,_w); _p.copy(_w).project(camera);
       if(_p.z>1||_p.z<-1) show=false;
@@ -1057,7 +1067,8 @@ function periodText(days){ const a=Math.abs(days); let s; if(a<2) s=fmt(a*24,1)+
 function ratio(n){ return fmt(n,n<0.1?3:n<10?2:n<100?1:0); }
 function tile(k,v,s){ return '<div class="tile"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>'; }
 function showInfo(b){
-  const box=$('info'); box.hidden=false; box.style.animation='none'; void box.offsetWidth; box.style.animation='';
+  if(b.isSat){ if(window.SATS) SATS.info(b); return; }
+  const box=$('info'); box.hidden=false; { const mb=$('marsBtn'), isM=b.id==='mars'&&!!window.MARS; if(mb){ mb.hidden=!isM; if(isM) mb.textContent=MARS.label(); } const sec=$('iMars'); if(sec){ sec.hidden=!isM; if(isM) MARS.fillList($('iMarsT'),$('iMarsList')); } } box.style.animation='none'; void box.offsetWidth; box.style.animation='';
   $('iThumb').src=b.thumb||''; $('iName').textContent=nameOf(b); $('iAlt').textContent= lang==='en'? '' : b.names[1];
   $('iKind').textContent= b.isMoon? t('kinds').moonOf.replace('{p}',nameOf(b.parent)) : t('kinds')[b.kind];
   let tiles='',stats=[],notes;
@@ -1094,6 +1105,7 @@ function showInfo(b){
   if(host.moons&&host.moons.length){ $('iMoonsT').textContent=t('moonsOf',{p:nameOf(host)});
     host.moons.forEach(m=>{ const c=document.createElement('button'); c.type='button'; c.className='chip'+(m===b?' on':''); c.textContent=nameOf(m); c.onclick=()=>focusOn(m); chips.append(c); }); }
   const pb=$('parentBtn'); pb.hidden=!b.isMoon; if(b.isMoon){ pb.textContent=t('toParent',{p:nameOf(b.parent)}); pb.onclick=()=>focusOn(b.parent); }
+  if(window.SATS&&SATS.ready) SATS.afterInfo(b);
   liveInfo();
 }
 function liveInfo(){ const el=$('liveDist'); if(!el||!state.focus||state.focus.isMoon||state.focus.isSun) return;
@@ -1109,8 +1121,8 @@ function buildPicker(){
     x.innerHTML='<img alt="" src="'+b.thumb+'"><span></span>'; x.onclick=()=>focusOn(b); nav.append(x); });
   repickNames(); markPicker();
 }
-function repickNames(){ document.querySelectorAll('#picker .pick').forEach(x=>{ const id=x.dataset.id; x.querySelector('span:last-child').textContent= id==='all'? t('all') : nameOf(bodies.find(b=>b.id===id)); }); }
-function markPicker(){ const id=state.focus? (state.focus.isMoon? state.focus.parent.id : state.focus.id) : 'all';
+function repickNames(){ document.querySelectorAll('#picker .pick').forEach(x=>{ const id=x.dataset.id; x.querySelector('span:last-child').textContent= id==='all'? t('all') : id==='sats'? (window.SATS&&SATS.pickName? SATS.pickName():'') : nameOf(bodies.find(b=>b.id===id)); }); }
+function markPicker(){ const id=state.focus? (state.focus.isMoon? state.focus.parent.id : state.focus.isSat? 'sats' : state.focus.id) : 'all';
   document.querySelectorAll('#picker .pick').forEach(x=>x.classList.toggle('on',x.dataset.id===id)); }
 
 const PRESETS=[1/86400,1/24,1,30.44,365.25];
@@ -1171,9 +1183,10 @@ $('optLabels').onchange=e=>{ state.showLabels=e.target.checked; };
 $('optMoons').onchange=e=>{ state.showMoons=e.target.checked; applyVis(); };
 $('optBelts').onchange=e=>{ state.showBelts=e.target.checked; applyVis(); };
 // 역사 이야기에서 '그해까지 알려진 천체'만 보이게(state.year)
-const known=b=> !window.HIST||!HIST.ready||HIST.known(b);
-function applyVis(){ for(const b of bodies){ if(b.isSun) continue; const k=known(b); if(b.isMoon){ b.orbitFrame.visible=state.showMoons&&k; b.orbit.visible=state.showOrbits; } else { b.group.visible=k; b.orbit.visible=state.showOrbits&&k; if(b.ring) b.ring.visible=!window.HIST||!HIST.ready||HIST.ringKnown(b); } }
-  for(const [k,p] of Object.entries(belts)) p.visible=state.showBelts&&(!window.HIST||!HIST.ready||HIST.beltKnown(k)); }
+const known=b=> b.isSat? (!window.SATS||SATS.known(b)) : (!window.HIST||!HIST.ready||HIST.known(b));
+function applyVis(){ for(const b of bodies){ if(b.isSun||b.isSat) continue; const k=known(b); if(b.isMoon){ b.orbitFrame.visible=state.showMoons&&k; b.orbit.visible=state.showOrbits; } else { b.group.visible=k; b.orbit.visible=state.showOrbits&&k; if(b.ring) b.ring.visible=!window.HIST||!HIST.ready||HIST.ringKnown(b); } }
+  for(const [k,p] of Object.entries(belts)) p.visible=state.showBelts&&(!window.HIST||!HIST.ready||HIST.beltKnown(k));
+  if(window.SATS&&SATS.ready) SATS.applyVis(); }
 function closeSettings(){ $('settings').hidden=true; $('setBtn').setAttribute('aria-expanded','false'); document.body.classList.remove('setopen'); }
 $('setBtn').onclick=()=>{ const open=$('settings').hidden; $('settings').hidden=!open; $('setBtn').setAttribute('aria-expanded',String(open)); document.body.classList.toggle('setopen',open); if(open&&innerWidth<=760) $('info').hidden=true; };
 $('overviewBtn').onclick=overview; $('iClose').onclick=overview; $('brand').onclick=overview;
@@ -1184,6 +1197,7 @@ function applyLang(){
   document.querySelectorAll('[data-i]').forEach(el=>{ const v=t(el.dataset.i); if(typeof v==='string') el.innerHTML=v; });
   $('iClose').setAttribute('aria-label',t('overview')); $('setBtn').setAttribute('aria-label',t('settings'));
   if(!bodies.length) return;
+  if(window.SATS&&SATS.ready) SATS.relang();
   relabel(); repickNames(); buildPresets(); syncPlay(); syncMul(); syncSize(); if(state.focus&&!$('info').hidden) showInfo(state.focus);
   if(introOn){ const i=+$('introLine').dataset.i; if(i>=0) $('introLine').textContent=t('intro')[i]; }
   if(!$('bday').hidden) renderBday();
@@ -1207,7 +1221,7 @@ window.addEventListener('keydown',e=>{
   if(state.hist&&window.HIST){ if(e.key==='Escape'){ if(!$('settings').hidden) closeSettings(); else HIST.close(); return; } if(e.key==='ArrowRight'){ HIST.next(); return; } if(e.key==='ArrowLeft'){ HIST.prev(); return; } if(/^[0-9]$/.test(e.key)) return; }
   if(e.code==='Space'){ e.preventDefault(); togglePause(); }
   else if(e.key==='Escape'){ if(!$('settings').hidden) closeSettings(); else overview(); }
-  else if(/^[0-9]$/.test(e.key)){ const list=[sun,...bodies.filter(b=>!b.isSun&&!b.isMoon)]; const b=list[+e.key]; if(b) focusOn(b); }
+  else if(/^[0-9]$/.test(e.key)){ const list=[sun,...bodies.filter(b=>!b.isSun&&!b.isMoon&&!b.isSat)]; const b=list[+e.key]; if(b) focusOn(b); }
 });
 let toastTimer;
 function hideToast(){ $('toast').classList.add('gone'); clearTimeout(toastTimer); }
@@ -1498,7 +1512,7 @@ function loop(now){
   if(state.blend){ stepBlend(Math.min(raw,0.5)); }
   else if(state.cosmic){ stepCos(Math.min(raw,0.5)); renderer.render(cosScene,cosCam); updateCosLabels(); }
   else if(state.hist&&window.HIST&&HIST.custom){ renderer.render(HIST.scene,camera); HIST.labels(); }
-  else { renderer.render(scene,camera); updateLabels(); }
+  else { renderer.render(scene,camera); updateLabels(); if(window.SATS&&SATS.ready) SATS.frame(); }
   if(tick%4===0) syncSheet();
   if(++tick%6===0){ const note=(state.orbitMul!==1||state.rotMul!==1)? '<small>'+t('dateNote')+'</small>':''; $('clock').innerHTML=clockText()+note; liveInfo(); }
   requestAnimationFrame(loop);
@@ -1514,28 +1528,34 @@ function init(){
   controls.minDistance=0.01;
   window.OU={THREE,scene,camera,controls,renderer,canvas,state,bodies,D,kepler,orbitPoint,nameOf,t,fmt,J2000,MOBILE,applyVis,focusOn,overview,fitK,
     lang:()=>lang, body:id=>bodies.find(b=>b.id===id), byName:n=>bodies.find(b=>b.names&&b.names[1]===n),
-    getDays:()=>orbitDays, setDays:d=>{ orbitDays=rotDays=d; state.target=null; },
+    getDays:()=>orbitDays, setDays:(d,r,m)=>{ orbitDays=d; rotDays=r??d; moonDays=m??null; state.target=null; },
     setSpeed:d=>{ state.speed=d; state.dir=1; $('revBtn').classList.remove('on'); $('speed').value=sliderFromSpeed(d); syncSpeed(); if(state.paused) togglePause(); },
     resetSpeed:()=>OU.setSpeed(DEFAULT_SPEED),
     clearFocus:()=>{ state.focus=null; flight=null; $('info').hidden=true; markPicker(); },
     home:()=>{ state.focus=null; flight=null; controls.target.set(0,0,0); camera.position.set(0,0.55,1).normalize().multiplyScalar(homeDist()); lastTarget.set(0,0,0);
       controls.minDistance=state.mode==='real'?0.001:0.5; controls.maxDistance=(state.mode==='real'?9000:140)*6; markPicker(); },
     hidePanels:()=>{ $('info').hidden=true; $('bday').hidden=true; closeSettings(); },
-    earthMap:()=>earthB.earthMat.map, sunMap:()=>sun.mesh.material.map};
+    earthMap:()=>earthB.earthMat.map, sunMap:()=>sun.mesh.material.map, pickables, makeLabel};
+  if(window.SATS) SATS.init(OU);
   if(window.HIST) HIST.init(OU);
   $('loading').hidden=true; requestAnimationFrame(loop);
   // 뒤쪽 탭에서 열렸다면 화면에 보일 때 첫 화면 연출을 시작
   let visits=1; try{ visits=(parseInt(localStorage.getItem('ou-visits'),10)||0)+1; localStorage.setItem('ou-visits',String(visits)); }catch(e){}
   const pickIntro=()=> (visits%2===1)? startTour(true) : runIntro(); // 첫 방문=2안(우주 주소), 다음=1안, 그 뒤 번갈아
-  if(document.hidden){ const go=()=>{ if(!document.hidden){ document.removeEventListener('visibilitychange',go); pickIntro(); } }; document.addEventListener('visibilitychange',go); } else pickIntro();
+  const VIEW=new URLSearchParams(location.search).get('view');
+  if(VIEW==='telescopes'){ hideToast(); controls.target.set(0,0,0); camera.position.set(0,0.55,1).normalize().multiplyScalar(homeDist()); const go=()=>{ if(window.SATS&&SATS.ready) SATS.view(); else setTimeout(go,200); }; setTimeout(go,250); }
+  else if(document.hidden){ const go=()=>{ if(!document.hidden){ document.removeEventListener('visibilitychange',go); pickIntro(); } }; document.addEventListener('visibilitychange',go); } else pickIntro();
 }
 applyLang();
 setTimeout(()=>(()=>{ try{ init(); }catch(err){ $('loadStep').textContent=err.message; console.error(err); } })(),60);
 })();
 </script>
-<script src="audio.js?v=2"></script>
+<script src="audio.js?v=3"></script>
+<script src="mars.js?v=12"></script>
+<script src="sats.js?v=1"></script>
+<script src="menu.js?v=3"></script>
 <script src="poem.js?v=8"></script>
-<script src="history.js?v=32"></script>
+<script src="history.js?v=43"></script>
 <link rel="stylesheet" href="guide.css?v=1">
 <script src="guide.js?v=1"></script>
 

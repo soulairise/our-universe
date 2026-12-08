@@ -34,7 +34,7 @@ H.known=b=>{ const y=OU.state.year; if(y==null) return true; if(b.isMoon&&!H.kno
 H.ringKnown=b=>{ const y=OU.state.year; if(y==null) return true; const d=HD.ringDisc[b.id]; return d==null||d<=y; };
 H.beltKnown=k=>{ const y=OU.state.year; if(y==null) return true; const d=HD.beltDisc[k]; return d==null||d<=y; };
 function setYear(y){ OU.state.year=y; OU.applyVis(); syncYear(); }
-function knownCount(){ return OU.bodies.filter(b=>!b.isSun&&H.known(b)).length; }
+function knownCount(){ return OU.bodies.filter(b=>!b.isSun&&!b.isSat&&H.known(b)).length; }
 
 /* ───── 3차원 도우미 ───── */
 const dirv=l=>new T.Vector3(Math.cos(l),0,-Math.sin(l));
@@ -270,7 +270,7 @@ MODELS.kepler=function(){
    황경 256°·황위 +35°)로 곧게 나간다. 행성 바로 위를 지나도록 통과 때만 살짝 띄운다. */
 const VD={launch:'1977-09-05T13:00:00Z',jup:'1979-03-05T12:05:00Z',sat:'1980-11-12T23:46:00Z',shot:'1990-02-14T04:48:00Z'};
 const LEG=[5,4,5.5], T0=2, TJ=T0+LEG[0]+LEG[1]+LEG[2], TZ=TJ+5, TZ2=TZ+7.5, TFLASH=TZ2-0.35;
-const UP=new THREE.Vector3(0,1,0);
+const UP=new THREE.Vector3(0,1,0), MOON_RATE=0.2;
 let film=null;
 const smooth=x=>x*x*(3-2*x);
 const dayOf=s=>(Date.parse(s)-OU.J2000)/864e5;
@@ -295,17 +295,56 @@ let dotTex=null;
 function blueDot(){ if(dotTex) return dotTex; const cv=document.createElement('canvas'); cv.width=cv.height=64; const c=cv.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(235,245,255,1)'); g.addColorStop(0.25,'rgba(150,200,255,.55)'); g.addColorStop(1,'rgba(120,170,255,0)'); c.fillStyle=g; c.fillRect(0,0,64,64);
   dotTex=new T.CanvasTexture(cv); return dotTex; }
+/* 보이저 모형(실제 치수, 미터): NASA 그림(PIA14111·PIA22915·PIA17049)을 보고 맞춤.
+   +Z = 큰 안테나가 보는 쪽(지구). 지름 3.66 m 흰 접시 안테나와 가운데 부반사경·저이득 안테나,
+   그 아래 10각형 본체(지름 1.78 m, 금빛 골든 레코드), 오른쪽 과학 붐 끝 주사대(협각·광각 카메라, 적외선 분광계),
+   왼쪽 아래 원자력 전지(RTG) 3개 붐, 13 m 자력계 붐, 10 m 플라스마파 안테나 두 가닥, 본체 아래 추진 모듈. */
+const CRAFT_S=0.035;   // 장면 속 크기: 우주선은 살짝 보이고 행성과 태양계가 주인공이 되게
 function craft(){ const g=new T.Group(), M=(c,e)=>new T.MeshLambertMaterial({color:c,emissive:e||0,side:T.DoubleSide});
-  const dish=new T.Mesh(new T.CylinderGeometry(0.55,0.07,0.16,28,1,true),M(0xeeeeea,0x55554f)); dish.rotation.x=Math.PI/2; dish.position.z=0.05; g.add(dish);
-  const bus=new T.Mesh(new T.CylinderGeometry(0.22,0.22,0.17,10),M(0xc9a24a,0x4a3a14)); bus.rotation.x=Math.PI/2; bus.position.z=-0.12; g.add(bus);
-  const rod=(len,x,y,z,rz)=>{ const m=new T.Mesh(new T.CylinderGeometry(0.014,0.014,len,6),M(0xa7afbd,0x30343c)); m.position.set(x,y,z); m.rotation.z=rz||0; g.add(m); };
-  rod(2.6,0,1.45,-0.15);                       // 자력계 막대
-  rod(0.95,-0.68,-0.12,-0.15,Math.PI/2.4);     // 원자력 전지 막대
-  for(let k=0;k<3;k++){ const r=new T.Mesh(new T.CylinderGeometry(0.05,0.05,0.14,8),M(0x5b5f68,0x1c1e22)); r.position.set(-0.45-k*0.16,-0.06-k*0.05,-0.15); r.rotation.z=Math.PI/2.4; g.add(r); }
-  rod(0.9,0.66,-0.1,-0.15,-Math.PI/2.4);       // 과학 장비 막대
-  const box=new T.Mesh(new T.BoxGeometry(0.16,0.12,0.12),M(0x8c8f96,0x26282c)); box.position.set(1.05,-0.3,-0.15); g.add(box);
-  const sp=new T.Sprite(new T.SpriteMaterial({map:blueDot(),blending:T.AdditiveBlending,depthWrite:false,transparent:true,sizeAttenuation:false})); sp.scale.setScalar(0.12); g.add(sp);
-  g.scale.setScalar(0.2); return g; }
+  const V=(x,y,z)=>new T.Vector3(x,y,z), LM=new T.LineBasicMaterial({color:0xaab3c2,transparent:true,opacity:0.9});
+  const lines=(arr)=>{ const ln=new T.LineSegments(new T.BufferGeometry().setFromPoints(arr),LM); ln.frustumCulled=false; g.add(ln); };
+  const along=(mesh,a,b)=>{ mesh.position.copy(a).add(b).multiplyScalar(0.5); mesh.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize()); g.add(mesh); return mesh; };
+  const rod=(a,b,r,mat)=>along(new T.Mesh(new T.CylinderGeometry(r,r,a.distanceTo(b),6),mat),a,b);
+  // 접시 안테나: 포물면(초점 거리 약 1.4 m), 가장자리 0.6 m 깊이
+  const prof=[]; for(let i=0;i<=14;i++){ const r=1.83*i/14; prof.push(new T.Vector2(r,r*r/5.6)); }
+  const dish=new T.Mesh(new T.LatheGeometry(prof,40),M(0xd9d7d1,0x34332f)); dish.rotation.x=Math.PI/2; g.add(dish);
+  const rim=new T.Mesh(new T.TorusGeometry(1.83,0.025,4,48),M(0xbfc3c9,0x3a3c40)); rim.position.z=0.6; g.add(rim);
+  // 부반사경과 그 위 저이득 안테나, 세 다리
+  const sub=new T.Mesh(new T.CylinderGeometry(0.28,0.22,0.08,20),M(0xd8d8d4,0x4a4a46)); sub.rotation.x=Math.PI/2; sub.position.z=1.05; g.add(sub);
+  const lga=new T.Mesh(new T.CylinderGeometry(0.12,0.12,0.12,14),M(0xd9a441,0x6a4a12)); lga.rotation.x=Math.PI/2; lga.position.z=1.15; g.add(lga);
+  const sm=M(0x9aa1ab,0x2c2f34); for(let k=0;k<3;k++){ const a=k*TAU/3+0.3; rod(V(0.75*Math.cos(a),0.75*Math.sin(a),0.12),V(0.2*Math.cos(a),0.2*Math.sin(a),1.02),0.02,sm); }
+  // 10각형 본체: 짙은 회색 단열재, 한 면에 금빛 골든 레코드
+  const bus=new T.Mesh(new T.CylinderGeometry(0.89,0.89,0.47,10),M(0x2e3036,0x15161a)); bus.rotation.x=Math.PI/2; bus.rotation.y=Math.PI/10; bus.position.z=-0.3; g.add(bus);
+  const cap=new T.Mesh(new T.CylinderGeometry(0.6,0.89,0.12,10),M(0x50535a,0x1c1d21)); cap.rotation.x=Math.PI/2; cap.position.z=-0.01; g.add(cap);
+  const rec=new T.Mesh(new T.CylinderGeometry(0.15,0.15,0.03,24),M(0xe2b54a,0x7a5414)); const ra=-0.5*Math.PI;
+  rec.position.set(0.9*Math.cos(ra),0.9*Math.sin(ra),-0.3); rec.quaternion.setFromUnitVectors(V(0,1,0),V(Math.cos(ra),Math.sin(ra),0)); g.add(rec);
+  // 추진 모듈과 다리
+  const prop=new T.Mesh(new T.CylinderGeometry(0.32,0.45,0.42,12),M(0x3a3d44,0x16171b)); prop.rotation.x=Math.PI/2; prop.position.z=-1.0; g.add(prop);
+  const legs=[]; for(let k=0;k<4;k++){ const a=k*TAU/4+0.4; legs.push(V(0.8*Math.cos(a),0.8*Math.sin(a),-0.52),V(0.4*Math.cos(a+0.6),0.4*Math.sin(a+0.6),-0.82)); } lines(legs);
+  // 과학 붐(오른쪽, 접시 가장자리 높이 바로 아래)과 끝의 주사대
+  const s0=V(0.85,0.1,-0.15), s1=V(2.75,0.25,0.05); rod(s0,s1,0.045,M(0x6d737d,0x24272c));
+  lines([V(0.85,0.0,-0.3),s1, V(0.85,0.2,-0.3),s1]);
+  const plat=new T.Mesh(new T.BoxGeometry(0.45,0.35,0.32),M(0x2b2d33,0x141519)); plat.position.set(2.85,0.25,-0.12); g.add(plat);
+  const nac=new T.Mesh(new T.CylinderGeometry(0.09,0.09,0.55,12),M(0xcfd2d6,0x45474b)); nac.rotation.x=Math.PI/2; nac.position.set(2.75,0.05,0.25); g.add(nac);
+  const wac=new T.Mesh(new T.CylinderGeometry(0.06,0.06,0.32,12),M(0xcfd2d6,0x45474b)); wac.rotation.x=Math.PI/2; wac.position.set(2.95,0.05,0.17); g.add(wac);
+  const iris=new T.Mesh(new T.CylinderGeometry(0.25,0.25,0.42,18),M(0x34363c,0x17181b)); iris.rotation.x=Math.PI/2; iris.position.set(3.1,0.42,0.12); g.add(iris);
+  const irisF=new T.Mesh(new T.CircleGeometry(0.22,18),M(0xb8732f,0x3a2008)); irisF.position.set(3.1,0.42,0.335); g.add(irisF);
+  const crs=new T.Mesh(new T.BoxGeometry(0.3,0.25,0.25),M(0x45484f,0x1a1b1f)); crs.position.set(1.55,0.2,0.08); g.add(crs);
+  // 원자력 전지 붐(왼쪽 아래): 지느러미 달린 원통 3개
+  const r0=V(-0.85,-0.1,-0.45), r1=V(-2.95,-0.35,-0.8), rd=r1.clone().sub(r0).normalize(); rod(r0,r1,0.035,M(0x6d737d,0x24272c));
+  lines([V(-0.85,0.1,-0.25),r1.clone().add(V(0.6,0,0)), V(-0.85,-0.3,-0.25),r1.clone().add(V(0.6,0,0))]);
+  const rtgM=M(0x4a4d55,0x1d1e22), finM=M(0x5d616a,0x222429);
+  for(let k=0;k<3;k++){ const c=r0.clone().addScaledVector(rd,0.85+k*0.5);
+    const cyl=along(new T.Mesh(new T.CylinderGeometry(0.2,0.2,0.42,12),rtgM),c.clone().addScaledVector(rd,-0.21),c.clone().addScaledVector(rd,0.21));
+    for(let f=0;f<6;f++){ const fin=new T.Mesh(new T.BoxGeometry(0.3,0.42,0.015),finM); fin.position.set(0.22*Math.cos(f*TAU/6),0,0.22*Math.sin(f*TAU/6)); fin.rotation.y=-f*TAU/6; cyl.add(fin); } }
+  // 자력계 붐 13 m(밑동 통과 끝의 감지기), 플라스마파 안테나 10 m 두 가닥
+  const m0=V(-0.7,0.55,-0.2), md=V(-0.62,0.72,0.3).normalize(), m1=m0.clone().addScaledVector(md,13);
+  const can=along(new T.Mesh(new T.CylinderGeometry(0.17,0.17,0.55,10),M(0x5a5e66,0x202226)),m0,m0.clone().addScaledVector(md,0.55));
+  lines([m0,m1, m0.clone().add(V(0.06,0,0)),m1, m0.clone().add(V(0,0.06,0.04)),m1]);
+  for(const q of [0.55,1]){ const bx=new T.Mesh(new T.BoxGeometry(0.14,0.14,0.14),M(0x8a8f98,0x2a2c30)); bx.position.copy(m0).addScaledVector(md,13*q); g.add(bx); }
+  const w0=V(-0.2,-0.75,-0.55); lines([w0,w0.clone().addScaledVector(V(-0.45,-0.55,-0.7).normalize(),10), w0,w0.clone().addScaledVector(V(0.3,-0.75,-0.6).normalize(),10)]);
+  const sp=new T.Sprite(new T.SpriteMaterial({map:blueDot(),blending:T.AdditiveBlending,depthWrite:false,transparent:true,sizeAttenuation:false})); sp.scale.setScalar(0.024/CRAFT_S); g.add(sp);
+  g.scale.setScalar(CRAFT_S); return g; }
 function caption(key){ if(!film||film.cap===key) return; film.cap=key; const c=$('vCap'); c.classList.remove('in'); void c.offsetWidth; c.textContent=key? tu(key):''; if(key) c.classList.add('in'); }
 function pin(el,p,show){ if(!show){ el.hidden=true; return; } _p.copy(p).project(OU.camera); if(_p.z>1||_p.z<-1){ el.hidden=true; return; }
   el.hidden=false; const w=OU.canvas.clientWidth,h=OU.canvas.clientHeight; el.style.transform='translate('+((_p.x*0.5+0.5)*w).toFixed(1)+'px,'+((-_p.y*0.5+0.5)*h).toFixed(1)+'px)'; }
@@ -323,38 +362,85 @@ function filmStart(){
   film.trail=new T.Line(tg,new T.LineBasicMaterial({color:0x8fc3ff,transparent:true,opacity:0.8,depthWrite:false})); film.trail.frustumCulled=false;
   film.craft=craft(); film.sight=line([new T.Vector3(),new T.Vector3(1,0,0)],'#8fc3ff',0,true); film.sight.frustumCulled=false;
   film.group=new T.Group(); film.group.add(film.trail,film.craft,film.sight); OU.scene.add(film.group);
-  film.cam=OU.camera.position.clone(); film.tgt=OU.controls.target.clone();
+  film.cam=OU.camera.position.clone(); film.tgt=OU.controls.target.clone(); film.cv=new T.Vector3(); film.tv=new T.Vector3();
+  buildPace(film);
   $('vFilm').hidden=false; $('vSkip').hidden=false; $('vPhoto').hidden=true; $('vPhoto').classList.remove('in'); $('vEarth').hidden=true; $('vCraft').hidden=true;
 }
-function filmStop(){ if(!film) return; restoreView(film); OU.scene.remove(film.group);
+/* 날아가는 속도표: 장면 속 길이(호의 길이)를 따라 일정한 빠르기로 가되, 출발은 천천히 붙고,
+   목성·토성 곁에서는 부드럽게 절반쯤으로 늦췄다가 다시 붙고, 끝에서 천천히 멈춘다.
+   (예전에는 구간마다 멈췄다 출발해 행성을 지난 직후 갑자기 빨라졌다) */
+function buildPace(F){ const M=1600, dd=[], S=[0]; let prev=null;
+  for(let i=0;i<=M;i++){ const d=F.d[0]+(F.d[3]-F.d[0])*i/M, p=voyPos(d); dd.push(d); if(prev) S.push(S[i-1]+p.distanceTo(prev)); prev=p; }
+  const at=dv=>{ let i=0; while(i<M&&dd[i+1]<dv) i++; return S[i]; }, sJ=at(F.d[1]), sS=at(F.d[2]), St=S[M], w=0.3*(sS-sJ);
+  const g=x=>Math.exp(-x*x/(w*w)), ease=x=>0.12+0.88*smooth(c01(x));
+  const f=s=>ease(s/(0.35*sJ))*ease((St-s)/(0.12*St))*(1-0.5*g(s-sJ)-0.45*g(s-sS));
+  const tt=[0]; for(let i=1;i<=M;i++){ const sm=(S[i]+S[i-1])/2; tt.push(tt[i-1]+(S[i]-S[i-1])/f(sm)); }
+  const k=(TJ-T0)/tt[M]; for(let i=0;i<=M;i++) tt[i]*=k;
+  const tAt=dv=>{ let i=0; while(i<M&&dd[i+1]<dv) i++; return T0+tt[i]; };
+  F.pace={dd,tt,M}; F.tJ=tAt(F.d[1]); F.tS=tAt(F.d[2]); }
+function dayAt(F,t){ const P=F.pace, u=t-T0; if(u<=0) return F.d[0]; if(u>=P.tt[P.M]) return F.d[3];
+  let lo=0,hi=P.M; while(hi-lo>1){ const m=(lo+hi)>>1; if(P.tt[m]<=u) lo=m; else hi=m; }
+  const a=(u-P.tt[lo])/((P.tt[hi]-P.tt[lo])||1); return P.dd[lo]+(P.dd[hi]-P.dd[lo])*a; }
+function filmStop(){ if(!film) return; restoreView(film); OU.setDays(OU.getDays()); OU.scene.remove(film.group);
   film.group.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); });
   film=null; H.film=false; document.body.classList.remove('vfilm','vzoom'); OU.controls.enabled=true; $('vFilm').hidden=true; $('vPhoto').hidden=true; $('vPhoto').classList.remove('in'); }
-const _E=new THREE.Vector3();
+const _E=new THREE.Vector3(), _tb=new THREE.Vector3();
 function filmFrame(dt){ const F=film; if(!F) return; if(F.done){ if(H.film) OU.setDays(F.d[3]); return; }   // 사진을 보는 동안 시간을 1990-02-14 촬영 순간에 멈춘다
   if(F.skip){ F.t=TZ2; } else F.t+=Math.min(dt,0.1); const t=F.t;
   let d;
   if(t<T0) d=F.d[0];
-  else if(t<TJ){ let s=t-T0, i=0; while(i<2&&s>LEG[i]){ s-=LEG[i]; i++; } d=F.d[i]+(F.d[i+1]-F.d[i])*smooth(Math.min(1,s/LEG[i])); }
+  else if(t<TJ) d=dayAt(F,t);
   else d=F.d[3];
-  OU.setDays(d); const y=new Date(OU.J2000+d*864e5).getUTCFullYear(); if(y!==F.year){ F.year=y; setYear(y); }
+  // 몇 해가 몇 초에 지나가므로 날짜를 그대로 쓰면 위성이 팽이처럼 돈다.
+  // 위성 공전과 행성 자전은 1초에 0.2일씩만 흐르는 따로 된 시계로 돌린다(이오 한 바퀴 약 9초).
+  if(F.md==null) F.md=d; else if(!F.skip) F.md+=Math.min(dt,0.1)*MOON_RATE;
+  OU.setDays(d,F.md,F.md); const y=new Date(OU.J2000+d*864e5).getUTCFullYear(); if(y!==F.year){ F.year=y; setYear(y); }
   const P=voyPos(d); F.trail.geometry.setDrawRange(0,Math.round((d-F.d[0])/(F.d[3]-F.d[0])*F.N)+1); F.craft.position.copy(P);
-  OU.body('earth').group.getWorldPosition(_E); F.craft.lookAt(_E);   // 큰 안테나는 늘 지구를 향한다
-  caption(t<T0+LEG[0]*0.75? 'vLaunch' : t<T0+LEG[0]+LEG[1]*0.7? 'vJup' : t<TJ-0.8? 'vSat' : t<TJ+2? 'vFar' : t<TZ? 'vTurn' : 'vZoom');
+  OU.body('earth').group.getWorldPosition(_E); aimCraft(F,P,t,dt);
+  caption(t<F.tJ-1.2? 'vLaunch' : t<F.tS-1.0? 'vJup' : t<TJ-0.8? 'vSat' : t<TJ+2? 'vFar' : t<TZ? 'vTurn' : 'vZoom');
   let cp,ct,k;
-  if(t<TJ){ const v=voyPos(d+4).sub(voyPos(d-4)); if(v.lengthSq()<1e-12) v.set(1,0,0); v.normalize(); const side=new T.Vector3().crossVectors(v,UP).normalize();
-    const t3=T0+LEG[0]+LEG[1], m=1+5*smooth(Math.max(0,Math.min(1,(t-t3)/LEG[2])));   // 토성을 지난 뒤에는 조금씩 물러나 태양계를 함께 보여 준다
-    cp=P.clone().addScaledVector(v,-1.8*m).addScaledVector(UP,0.7*m*m).addScaledVector(side,0.5*m); ct=P.clone().addScaledVector(v,1.5); k=t<T0? 1.8:3.5; }
+  if(t<TJ){
+    // 주인공은 행성과 태양계: 카메라는 우주선 뒤 위에서 '다가오는 행성' 쪽을 본다(우주선은 화면 아래쪽에 작게).
+    // 목성 → 토성 → (토성 뒤) 나아가는 방향 순으로, 행성 곁을 지나기 직전부터 1.5초 동안 부드럽게 바꾼다.
+    const vr=voyPos(Math.max(F.d[0],d)+8).sub(voyPos(Math.max(F.d[0],d-8))); if(vr.lengthSq()<1e-12) vr.set(1,0,0); vr.normalize();
+    const toB=id=>{ OU.body(id).group.getWorldPosition(_tb); return _tb.sub(P).normalize().clone(); };
+    const w1=smooth(c01((t-(F.tJ-0.5))/1.5)), w2=smooth(c01((t-(F.tS-0.5))/1.5));
+    const h=toB('jupiter').lerp(toB('saturn'),w1).lerp(vr,w2).normalize();
+    if(!F.vs||F.skip) F.vs=h.clone(); else F.vs.lerp(h,1-Math.exp(-dt*2.5)).normalize();
+    const v=F.vs, side=new T.Vector3().crossVectors(v,UP).normalize();
+    const m=1+5*smooth(c01((t-F.tS)/(TJ-F.tS)));   // 토성을 지난 뒤에는 조금씩 물러나 태양계를 함께 보여 준다
+    cp=P.clone().addScaledVector(v,-1.8*m).addScaledVector(UP,0.7*m*m).addScaledVector(side,0.5*m); ct=P.clone().addScaledVector(v,4).addScaledVector(UP,-0.7*m); k=t<T0? 1.6:2.0; }   // 우주선이 아래 연대표에 가리지 않게 조금 위로
   else { const back=P.clone().negate().normalize(), side=new T.Vector3().crossVectors(back,UP).normalize();
-    if(t<TZ){ cp=P.clone().addScaledVector(back,-1.6).addScaledVector(UP,0.45).addScaledVector(side,0.45); ct=P.clone().addScaledVector(back,14); k=1.4; }
+    if(t<TZ){ cp=P.clone().addScaledVector(back,-1.6).addScaledVector(UP,0.45).addScaledVector(side,0.45); ct=P.clone().addScaledVector(back,14); k=1.3; }
     else { // 보이저 1호의 눈: 카메라가 우주선 자리로 들어가 지구 쪽을 본다(우주선 밖으로 물러나지 않는다)
       const toE=_E.clone().sub(P).normalize(); cp=P.clone().addScaledVector(toE,0.25); ct=P.clone().addScaledVector(toE,20); k=2.4; } }
-  const a=F.skip? 1 : 1-Math.exp(-dt*k); F.cam.lerp(cp,a); F.tgt.lerp(ct,a); OU.camera.position.copy(F.cam); OU.controls.target.copy(F.tgt); OU.camera.lookAt(F.tgt);
+  // 카메라는 우주선에 붙어 따라가게, 우주선 기준 상대 위치로 부드럽게 옮긴다.
+  // (절대 위치로 따라가면 토성 뒤 빠르게 멀어질 때 카메라가 뒤처져 우주선이 화면 밖으로 나갔다)
+  if(!F.rel){ F.rel=true; F.cam.sub(P); F.tgt.sub(P); }
+  cp.sub(P); ct.sub(P);
+  if(t>=TJ&&t<TZ&&!F.skip){ // 뒤돌아보기: 용수철 대신 정해진 시간(3.5초) 동안 한 번에 매끄럽게 옮겨 출렁이지 않게
+    // 카메라는 우주선 둘레를 호를 그리며 돌아 들어오고(거리는 비율로 줄어듦), 시선은 늘 우주선 근처를 본다.
+    // 우주선이 화면 속에서 놓이는 자리(시선과 우주선 방향의 차이)도 처음 자리에서 마지막 자리로 고르게 옮긴다.
+    if(!F.turn){ const r0=F.cam.length()||1, d0=F.cam.clone().divideScalar(r0), lk=new T.Vector3(0,0,-1).applyQuaternion(OU.camera.quaternion);
+      F.turn={r0,d0,R0:new T.Quaternion().setFromUnitVectors(d0.clone().negate(),lk)}; }
+    const u=smooth(c01((t-TJ)/(TZ-TJ))), Tn=F.turn;
+    const r1=cp.length(), d1=cp.clone().divideScalar(r1), L=ct.distanceTo(cp), lk1=ct.clone().sub(cp).normalize();
+    const R1=new T.Quaternion().setFromUnitVectors(d1.clone().negate(),lk1);
+    const dir=Tn.d0.clone().applyQuaternion(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(Tn.d0,d1),u));
+    F.cam.copy(dir).multiplyScalar(Tn.r0*Math.pow(r1/Tn.r0,u));
+    F.tgt.copy(F.cam).addScaledVector(dir.clone().negate().applyQuaternion(Tn.R0.clone().slerp(R1,u)),L);
+    F.cv.set(0,0,0); F.tv.set(0,0,0); }
+  else if(F.skip){ F.cam.copy(cp); F.tgt.copy(ct); F.cv.set(0,0,0); F.tv.set(0,0,0); }
+  else { const h=Math.min(dt,0.1)/2; for(let n=0;n<2;n++){ spring(F.cam,F.cv,cp,k,h); spring(F.tgt,F.tv,ct,k,h); } }
+  OU.camera.position.copy(P).add(F.cam); OU.controls.target.copy(P).add(F.tgt);
+  if(t<TJ) keepInView(OU.camera,OU.controls.target,P);
+  OU.camera.lookAt(OU.controls.target);
   if(t>=TZ) eyePhase(F,t);
   const showE=t>=TJ+1;
   if(showE){ F.sight.material.opacity=Math.min(0.75,(t-TJ-1)*0.5); setLine(F.sight,[P.clone(),_E.clone()]); }
   OU.camera.updateMatrixWorld(); pin($('vEarth'),_E,showE); pin($('vCraft'),P,t<TZ);
   // 효과음: 발사 → 목성·토성 곁 → 먼 우주의 신호음 → 뒤돌아보기 → 셔터
-  if(!F.skip){ const S=F.snd||(F.snd={}), tj=T0+LEG[0], ts=T0+LEG[0]+LEG[1];
+  if(!F.skip){ const S=F.snd||(F.snd={}), tj=F.tJ, ts=F.tS;
     if(t>=T0-0.3&&!S.l){ S.l=1; snd('launch'); } if(t>=tj-1.1&&!S.j){ S.j=1; snd('flyby',{planet:'jupiter'}); } if(t>=ts-1.1&&!S.s){ S.s=1; snd('flyby',{planet:'saturn'}); }
     if(t>ts+1&&t<TJ){ S.b=S.b||0; if(t-S.b>2.6){ S.b=t; snd('beep'); } } if(t>=TJ+1.5&&!S.tu){ S.tu=1; snd('turn'); } if(t>=TFLASH-0.05&&!S.sh){ S.sh=1; snd('shutter'); } }
   if(t>=TFLASH&&!F.flashed&&!F.skip){ F.flashed=true; const f=$('vFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
@@ -362,6 +448,27 @@ function filmFrame(dt){ const F=film; if(!F) return; if(F.done){ if(H.film) OU.s
   F.poseP=OU.camera.position.clone(); F.poseQ=OU.camera.quaternion.clone();   // 기본 카메라 조작이 덮어쓰지 않게 그리기 직전에 다시 적용
   if(t>=TZ2) showPhoto();
 }
+/* 용수철(임계 감쇠): 목표가 바뀌어도 속도가 갑자기 튀지 않고 부드럽게 붙는다 */
+const _sa=new THREE.Vector3();
+function spring(x,v,goal,w,h){ _sa.copy(goal).sub(x).multiplyScalar(w*w).addScaledVector(v,-2*w); v.addScaledVector(_sa,h); x.addScaledVector(v,h); }
+/* 우주선 자세: 처음엔 큰 안테나가 지구를 보다가, 멀어지며 태양(지구가 늘 몇 도 안에 있는 쪽)으로 천천히 돌려 고정한다.
+   (지구를 그대로 따라가면 몇 해가 몇 초에 지나가는 동안 지구가 해마다 한 바퀴 돌아 우주선이 혼자 흔들렸다) */
+const _ao=new THREE.Object3D(), _sun=new THREE.Vector3();
+function aimCraft(F,P,t,dt){ OU.body('sun').group.getWorldPosition(_sun);
+  const w=smooth(c01((t-T0)/(0.5*(F.tJ-T0)))), tg=_E.clone().lerp(_sun,w);
+  _ao.position.copy(P); _ao.lookAt(tg);
+  if(!F.aimed||F.skip){ F.aimed=true; F.craft.quaternion.copy(_ao.quaternion); } else F.craft.quaternion.slerp(_ao.quaternion,1-Math.exp(-dt*2.5)); }
+/* 시선이 우주선에서 너무 멀어지면(토성 뒤 뒤돌아보는 구간처럼 카메라가 크게 도는 때) 시선을 우주선 쪽으로 당겨
+   우주선이 늘 화면 가운데 부근(가로·세로 시야의 절반 남짓 안)에 남게 한다. */
+const _kd=new THREE.Vector3(), _kp=new THREE.Vector3(), _kq=new THREE.Quaternion(), _ki=new THREE.Quaternion();
+function keepInView(C,tgt,P){
+  _kd.copy(tgt).sub(C.position); const L=_kd.length(); _kp.copy(P).sub(C.position); if(L<1e-6||_kp.lengthSq()<1e-9) return;
+  _kd.divideScalar(L); _kp.normalize(); const ang=_kd.angleTo(_kp);
+  const hv=C.fov*DEG/2, hh=Math.atan(Math.tan(hv)*(C.aspect||1)), maxA=0.8*Math.min(hv,hh), a0=0.55*Math.min(hv,hh);
+  if(ang<=a0) return;
+  // 딱 잘라 막으면 그 순간 시선이 툭 멈추므로, 경계에 가까워질수록 부드럽게 눌러 준다
+  const soft=a0+(maxA-a0)*Math.tanh((ang-a0)/(maxA-a0));
+  _kq.setFromUnitVectors(_kp,_kd); _ki.identity().slerp(_kq,soft/ang); _kp.applyQuaternion(_ki); tgt.copy(C.position).addScaledVector(_kp,L); }
 H.post=function(){ if(film&&H.film&&film.poseQ){ OU.camera.position.copy(film.poseP); OU.camera.quaternion.copy(film.poseQ); OU.camera.updateMatrixWorld(); } };
 const c01=x=>Math.max(0,Math.min(1,x));
 /* 마지막: 보이저 1호의 좁은각 카메라 시점. 사진 틀(figure)이 곧 카메라 화면이 되도록 시야각을 좁히고,
@@ -436,7 +543,7 @@ function enterMain(e){
 }
 function setArrows(on){
   if(!on){ if(arrows){ OU.scene.remove(arrows.g); arrows=null; } return; }
-  if(arrows) return; const g=new T.Group(), list=OU.bodies.filter(b=>!b.isSun&&!b.isMoon).map(b=>({b,a:new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),1,0xf4b968,0.9,0.45)}));
+  if(arrows) return; const g=new T.Group(), list=OU.bodies.filter(b=>!b.isSun&&!b.isMoon&&!b.isSat).map(b=>({b,a:new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),1,0xf4b968,0.9,0.45)}));
   list.forEach(x=>g.add(x.a)); OU.scene.add(g); arrows={g,list};
 }
 function updateArrows(){ if(!arrows) return; for(const x of arrows.list){ const p=x.b.group.position, r=Math.hypot(...OU.kepler(x.b.el,OU.getDays()));
@@ -476,7 +583,7 @@ H.frame=function(dt){
 
 /* ═════════ 화면 글자·연대표·카드 ═════════ */
 function buildUI(){
-  const css=document.createElement('link'); css.rel='stylesheet'; css.href='history.css?v=32'; document.head.appendChild(css);
+  const css=document.createElement('link'); css.rel='stylesheet'; css.href='history.css?v=34'; document.head.appendChild(css);
   const wrap=document.createElement('div'); wrap.innerHTML=
    '<div id="hLabels"></div>'+
    '<aside id="hCard" hidden aria-live="polite"><button class="grab" type="button" aria-label="펼치기"><i></i></button>'+
@@ -587,7 +694,7 @@ function tableSolids(){ const tb=document.createElement('table'); tb.className='
     tr.innerHTML='<td></td><td>'+OU.fmt(R[id]/32,3)+'</td><td>'+OU.fmt(EL(id)[0]/EL('saturn')[0],3)+'</td>'; tr.firstChild.textContent=nm(id); b2.appendChild(tr); });
   tb.appendChild(b2); const w=document.createElement('div'); w.className='hscroll'; w.appendChild(tb); return w; }
 
-H.relang=function(){ if(!H.ready) return; const lb=$('histLbl'); if(lb) lb.textContent=tu('histBtn'); const ib=$('introHist'); if(ib) ib.textContent=tu('histLink'); const iv=$('introVoy'); if(iv) iv.textContent=tu('voyLink'); if(window.SND) SND.relang(); const vl=$('voyLbl'); if(vl) vl.textContent=tu('vCraft'); const vb=$('voyBtn'); if(vb) vb.setAttribute('aria-label',tu('voyLink'));
+H.relang=function(){ if(!H.ready) return; const lb=$('histLbl'); if(lb) lb.textContent=tu('histBtn'); const ib=$('introHist'); if(ib) ib.textContent=tu('histLink'); const iv=$('introVoy'); if(iv) iv.textContent=tu('voyLink'); const im=$('introMars'); if(im&&window.MARS) im.textContent=MARS.label(); if(window.MARS) MARS.relang(); if(window.MENU) MENU.relang(); const mb=$('marsBtn'); if(mb&&!mb.hidden&&window.MARS) mb.textContent=MARS.label(); if(window.SND) SND.relang(); const vl=$('voyLbl'); if(vl) vl.textContent=tu('vCraft'); const vb=$('voyBtn'); if(vb) vb.setAttribute('aria-label',tu('voyLink'));
   $('hPrev').setAttribute('aria-label',tu('prev')); $('hNext').setAttribute('aria-label',tu('next'));
   renderChips(); fillPhoto(); if(window.POEM) POEM.relang(); if(film&&film.cap){ const k=film.cap; film.cap=null; caption(k); } if(H.active){ renderCard(); if(H.custom&&era) { const keep=OU.camera.position.clone(), kt=OU.controls.target.clone(); disposeModel(); model=MODELS[era.model](); hScene.add(model.group); OU.camera.position.copy(keep); OU.controls.target.copy(kt); } } };
 

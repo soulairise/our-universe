@@ -1,0 +1,104 @@
+/* 화성 이야기: 화면 전체가 장면, 왼쪽 아래 글 카드, 아래 가운데 조작 막대 */
+#mars{position:fixed;inset:0;z-index:40;background:#07040a;color:#f3ede6;opacity:0;transition:opacity 1s ease;overflow:hidden}
+#mars[hidden]{display:none!important}
+#mars.in{opacity:1}
+body.marson #top,body.marson #bottom,body.marson #labels{visibility:hidden}
+#mStage{position:absolute;inset:0}
+#mGlobe{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s ease}
+#mGlobe.on{opacity:1}
+#mGlobe.fade{opacity:0;transition:opacity 1.6s ease}
+#mPins{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+#mPins.on{opacity:1}
+.mpin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;transition:opacity .4s;will-change:transform}
+.mpin i{width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:1.5px solid #8fd3ff;box-sizing:border-box}
+.mpin span{display:flex;flex-direction:column;line-height:1.2;margin-top:-5px;text-shadow:0 0 6px #000,0 0 2px #000}
+.mpin b{font-size:12.5px;font-weight:600}
+.mpin small{font-family:var(--font-mono);font-size:10.5px;color:#d9b48a}
+.mpin.key i{border-color:#ffd36b;width:14px;height:14px;margin:-7px 0 0 -7px}
+.mpin.pop i{animation:mpop 1.2s ease-out}
+@keyframes mpop{0%{transform:scale(3);opacity:0}40%{opacity:1}100%{transform:scale(1)}}
+/* 사진 층: 서서히 바뀌고 천천히 움직인다 */
+.mimg{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease;overflow:hidden}
+.mimg.on{opacity:1}
+.mimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mimg.on>img{animation:mkb 22s ease-out both}
+@keyframes mkb{from{transform:scale(1.04)}to{transform:scale(1.14)}}
+.mimg[data-s="0"]>img{object-position:0% 50%}
+.mimg[data-s="0"].on>img{animation:mpan 16s ease-in-out both}
+@keyframes mpan{from{object-position:0% 50%}to{object-position:100% 50%}}
+.mimg.fit{background:#0b0709}
+.mimg.fit>img{object-fit:contain;padding:64px 24px 40px}
+.mimg.fit.on>img{animation:mfit 20s ease-out both}
+@keyframes mfit{from{transform:scale(.98)}to{transform:scale(1.05)}}
+.mimg[data-s="3"]>img{object-position:47% 52%}
+.mimg[data-s="3"].on>img{animation:mheli 18s ease-out both;transform-origin:47% 52%}
+@keyframes mheli{from{transform:scale(1)}to{transform:scale(1.35)}}
+.mimg[data-s="4"].on>img{animation:mleo 20s ease-out both;transform-origin:40% 45%}
+@keyframes mleo{from{transform:scale(1)}to{transform:scale(1.45)}}
+.mimg.pano>img{object-position:0% 50%}
+.mimg.pano.on>img{animation:mpano 26s linear both}
+@keyframes mpano{from{object-position:0% 50%}to{object-position:100% 50%}}
+.inset{position:absolute;right:calc(24px + env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));margin:0;width:min(22vw,180px);aspect-ratio:1;border:1px solid rgba(255,255,255,.4);border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;transition:opacity 1.2s ease 3s}
+.mimg.on .inset{opacity:1}
+.inset img{width:100%;height:100%;object-fit:cover}
+#mBig{position:absolute;right:calc(36px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));font-family:var(--font-mono);font-size:64px;font-weight:600;color:#ffd9a8;text-shadow:0 0 24px rgba(255,160,90,.5),0 0 4px #000;opacity:0;transition:opacity .5s;font-variant-numeric:tabular-nums;pointer-events:none}
+#mBig.on{opacity:1}
+#mBig.low{top:auto;bottom:calc(110px + env(safe-area-inset-bottom,0px));font-size:44px}
+#mClose{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:3}
+/* 글 카드 */
+#mCard{position:absolute;left:calc(28px + env(safe-area-inset-left,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:min(460px,calc(100% - 56px));max-height:calc(100% - 180px);overflow:auto;z-index:2;
+  padding:20px 22px;border-radius:16px;background:rgba(14,9,10,.72);border:1px solid rgba(255,220,190,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:10px}
+#mCard.in{animation:mcard .8s cubic-bezier(.2,.7,.2,1)}
+@keyframes mcard{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#mTag{font-family:var(--font-mono);font-size:12px;color:#ffb27a;letter-spacing:.04em}
+#mTitle{margin:0;font-family:var(--font-display);font-size:28px;line-height:1.25;text-wrap:balance}
+.mmaybe{align-self:flex-start;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid #8fd3ff;color:#8fd3ff}
+#mBody{display:flex;flex-direction:column;gap:8px}
+#mBody p{margin:0;font-size:14px;line-height:1.75;color:#ecdfd3;word-break:keep-all}
+#mCredit{margin:0;font-size:11px;color:#a9968a;line-height:1.5}
+/* 조작 막대 */
+#mBar{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:3}
+#mBar .round:disabled{opacity:.3;cursor:default}
+#mBar svg{width:14px;height:14px}
+#mPlay .pl{display:none}#mPlay.paused .pl{display:block}#mPlay.paused .pa{display:none}
+#mDots{display:flex;gap:6px;align-items:center;margin-left:6px}
+#mDots button{width:26px;height:26px;display:grid;place-items:center;background:none;border:0;cursor:pointer;padding:0}
+#mDots i{width:8px;height:8px;border-radius:50%;border:1.5px solid rgba(255,220,190,.5);transition:all .3s}
+#mDots .past i{background:#ffb27a;border-color:#ffb27a}
+#mDots .on i{background:#ffb27a;border-color:#fff;transform:scale(1.4);box-shadow:0 0 10px rgba(255,170,110,.8)}
+@media (max-width:760px){
+  #mCard{left:12px;right:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-height:42%;padding:14px 16px;gap:7px}
+  #mTitle{font-size:21px}
+  #mBody p{font-size:13px;line-height:1.65}
+  #mBig{font-size:40px;top:calc(58px + env(safe-area-inset-top,0px));right:16px}
+  #mBig.low{bottom:auto;top:calc(58px + env(safe-area-inset-top,0px))}
+  .inset{top:auto;bottom:calc(46% + 90px);right:14px;width:110px}
+  .mimg.fit>img{padding:56px 8px 46%}
+  .mimg>img{object-position:50% 30%}
+  .mimg[data-s="3"]>img{object-position:47% 40%}
+  #mDots{gap:2px}
+}
+@media (prefers-reduced-motion:reduce){ .mimg.on>img,#mCard.in,.mpin.pop i{animation:none!important} }
+/* 넓은 화면: 지도는 글 카드 오른쪽 빈 곳에 */
+@media (min-width:761px){ .mimg.fit>img{padding:64px 32px 90px 520px} }
+/* 360° 파노라마: 끌어서(손가락으로 밀어서) 돌리고, 휠·두 손가락으로 확대 */
+#mPano{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity 1.6s ease;touch-action:none;cursor:grab}
+#mPano.on{opacity:1;pointer-events:auto}
+#mPano:active{cursor:grabbing}
+#mDrag{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 14px 6px 34px;border-radius:999px;background:rgba(14,9,10,.62);border:1px solid rgba(255,220,190,.25);
+  font-size:13px;color:#f3ede6;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s ease}
+#mDrag::before{content:'';position:absolute;left:12px;top:50%;width:14px;height:14px;margin-top:-7px;border:1.5px solid #ffb27a;border-radius:50%;border-left-color:transparent;animation:mspin 2.4s linear infinite}
+@keyframes mspin{to{transform:rotate(360deg)}}
+#mDrag.on{opacity:1}
+#mDrag.gone{opacity:0!important}
+@media (max-width:760px){ #mDrag{top:calc(58px + env(safe-area-inset-top,0px));font-size:12px} }
+@media (prefers-reduced-motion:reduce){ #mDrag::before{animation:none} }
+/* 화성 정보 카드 안의 장면 목록 */
+.mlist{display:flex;flex-direction:column;gap:6px}
+.mrow{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;width:100%;padding:6px 8px 6px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.mrow:hover,.mrow:focus-visible{border-color:var(--sun);background:rgba(244,185,104,.08);outline:none}
+.mrow img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+.mrow span{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.mrow small{font-family:var(--font-mono);font-size:10.5px;color:var(--muted)}
+.mrow b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow i{font-style:normal;font-family:var(--font-mono);font-size:10.5px;color:var(--sun)}
