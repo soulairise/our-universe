@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2026 쌍둥이자리 유성우 — 우리의 우주</title>
+<meta name="description" content="2026년 12월 14일 밤 극대를 맞은 쌍둥이자리 유성우. 촬영 날짜와 장소를 확인한 영상 8편과, 유성우가 생기는 까닭">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f4b968'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='5' fill='none' stroke='%23e9eef8' stroke-width='1.5' transform='rotate(-20 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* 「우리의 우주」 본 화면과 같은 색·글꼴. 강조색(--sun)은 재생 단추에만 쓴다 */
+:root{
+  color-scheme:dark;
+  --void:#03050a; --line:rgba(170,190,230,.16); --line-strong:rgba(170,190,230,.32);
+  --fg:#e9eef8; --soft:#c6cfe2; --muted:#98a3bb; --sun:#f4b968; --ice:#8fc3ff;
+  --font-display:'Gowun Batang','Noto Serif KR',Georgia,serif;
+  --font-body:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--void);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--ice)}
+.wrap{max-width:1120px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 72px max(18px,env(safe-area-inset-left,0px))}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);text-decoration:none;font-size:15px}
+.back:hover{color:var(--fg)}
+h1{font-family:var(--font-display);font-size:clamp(28px,5vw,44px);line-height:1.25;margin:20px 0 10px;font-weight:700;text-wrap:balance}
+.intro{color:var(--soft);max-width:700px;margin:0}
+h2{font-family:var(--font-display);font-size:24px;line-height:1.35;margin:64px 0 6px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:700px}
+
+/* 올해 밤 한눈에 */
+.night{display:grid;grid-template-columns:repeat(3,1fr);margin:28px 0 36px;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+.night div{padding:14px 20px 14px 0}
+.night div+div{padding-left:20px;border-left:1px solid var(--line)}
+.night dt{font-size:13px;color:var(--muted)}
+.night dd{margin:2px 0 0;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
+.night small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+
+/* 영상 */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 28px}
+.vid{min-width:0}
+.vid.lead{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:28px;align-items:start}
+.play,.frame{position:relative;display:block;width:100%;aspect-ratio:16/9;background:#0b101c;overflow:hidden}
+.play img{width:100%;height:100%;object-fit:cover;display:block;opacity:.86;transition:opacity .2s}
+.play:hover img{opacity:1}
+.play i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--sun)}
+.play i::after{content:"";position:absolute;left:25px;top:20px;border-style:solid;border-width:12px 0 12px 19px;border-color:transparent transparent transparent #17100a}
+.play:focus-visible,a:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+.frame img{width:100%;height:100%;object-fit:cover;display:block;opacity:.35}
+.frame span{position:absolute;left:0;right:0;top:50%;margin-top:-12px;text-align:center;font-size:15px}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid h3{font-family:var(--font-display);font-size:19px;line-height:1.4;margin:14px 0 6px;text-wrap:balance}
+.vid.lead h3{margin-top:0;font-size:24px}
+.vid p{margin:0 0 12px;color:var(--soft)}
+.vid dl{margin:0;font-size:13px;border-top:1px solid var(--line)}
+.vid dl div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.vid dt{color:var(--muted)} .vid dd{margin:0}
+.yt{display:inline-flex;align-items:center;min-height:44px;font-size:13px}
+
+/* 왜 생길까 */
+.why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px;align-items:center}
+.why p{margin:0 0 14px;color:var(--soft)} .why b{color:var(--fg);font-weight:600}
+figure{margin:0} figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.src{font-size:13px;color:var(--muted);padding-left:18px;margin:0} .src li{margin:8px 0}
+footer{margin-top:56px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+
+@media (max-width:820px){.vid.lead,.why{grid-template-columns:minmax(0,1fr);gap:14px}}
+@media (max-width:640px){
+  h1{margin-top:8px} h2{margin-top:52px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:40px}
+  .night{grid-template-columns:1fr;margin:20px 0 26px}
+  .night div,.night div+div{display:grid;grid-template-columns:84px 1fr;padding:10px 0;border-left:0}
+  .night div+div{border-top:1px solid var(--line)} .night dd{margin:0} .night dt{padding-top:3px}
+  /* 휴대폰에서는 영상을 화면 끝까지 */
+  .play,.frame{width:calc(100% + 36px);margin:0 -18px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.play img{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← 우리의 우주로 돌아가기</a>
+
+  <header>
+    <h1>2026 쌍둥이자리 유성우</h1>
+    <p class="intro">12월 14일 밤, 올해의 마지막 큰 별똥별 잔치가 열렸습니다. 우리나라는 구름에 가려 보기 어려웠지만, 하늘이 열린 곳에서는 카메라들이 밤새 별똥별을 담았습니다. 찍은 날과 장소를 확인한 영상만 모았습니다.</p>
+  </header>
+
+  <dl class="night">
+    <div><dt>가장 많이 떨어지는 때</dt><dd>12월 14일 밤 11시 무렵<small>예보 시각 · 활동 기간은 12월 4~20일</small></dd></div>
+    <div><dt>달빛</dt><dd>초승달, 밤 9시 52분에 짐<small>서울 기준 · 달의 밝은 면 약 25%</small></dd></div>
+    <div><dt>한 시간에</dt><dd>최대 150개<small>아주 어두운 하늘을 가정한 값. 실제로는 더 적게 보임</small></dd></div>
+  </dl>
+
+  <main>
+    <section id="lead" aria-label="먼저 볼 영상">
+      <article class="vid lead">
+        <a class="play" href="https://www.youtube.com/watch?v=shATbNJA7nc" target="_blank" rel="noopener" data-v="shATbNJA7nc" data-t="0" data-title="1분으로 몰아 보는 극대의 밤" aria-label="영상 재생: 1분으로 몰아 보는 극대의 밤"><img src="https://i.ytimg.com/vi/shATbNJA7nc/maxresdefault.jpg" alt="" width="1280" height="720"><i aria-hidden="true"></i></a>
+        <div class="txt">
+          <h3>1분으로 몰아 보는 극대의 밤</h3>
+          <p>생중계 카메라에 잡힌 별똥별만 골라 이은 요약본입니다. 무엇부터 볼지 모르겠다면 이것부터 보세요.</p>
+          <dl>
+            <div><dt>찍은 곳</dt><dd>일본 홋카이도 시베차·니이캇푸</dd></div>
+            <div><dt>찍은 때</dt><dd>2026년 12월 14일 밤</dd></div>
+            <div><dt>길이</dt><dd>1분 9초</dd></div>
+            <div><dt>출처</dt><dd><a href="https://www.youtube.com/@weathernews" target="_blank" rel="noopener">웨더뉴스(일본 날씨 방송)</a></dd></div>
+            <div><dt>날짜 확인</dt><dd>제목과 설명에 12월 14일 극대일, 촬영지 두 곳이 적혀 있음</dd></div>
+          </dl>
+          <a class="yt" href="https://www.youtube.com/watch?v=shATbNJA7nc" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </div>
+      </article>
+    </section>
+
+    <section id="sky">
+      <h2>세계 곳곳의 밤하늘</h2>
+      <p class="sub">날짜와 시각은 따로 적지 않으면 한국·일본 시각입니다(두 나라는 시각이 같습니다).</p>
+      <div class="grid">
+      <article class="vid">
+        <a class="play" href="https://www.youtube.com/watch?v=u6vF1-qPId8" target="_blank" rel="noopener" data-v="u6vF1-qPId8" data-t="0" data-title="밤하늘이 초록빛으로 번쩍인 큰 불덩이" aria-label="영상 재생: 밤하늘이 초록빛으로 번쩍인 큰 불덩이"><img src="https://i.ytimg.com/vi/u6vF1-qPId8/hqdefault.jpg" alt="" loading="lazy" width="1280" height="720"><i aria-hidden="true"></i></a>
+        <div class="txt">
+          <h3>밤하늘이 초록빛으로 번쩍인 큰 불덩이</h3>
+          <p>아주 밝은 별똥별(화구)입니다. 구름 낀 하늘 전체가 환해집니다. 유성우가 한창인 밤에 찍혔지만, 쌍둥이자리 유성인지는 원본이 밝히지 않았습니다.</p>
+          <dl>
+            <div><dt>찍은 곳</dt><dd>일본 후쿠시마현 야마쓰리, 도쿄 등</dd></div>
+            <div><dt>찍은 때</dt><dd>2026년 12월 15일 새벽 2시 54분</dd></div>
+            <div><dt>길이</dt><dd>30초</dd></div>
+            <div><dt>출처</dt><dd><a href="https://www.youtube.com/@astroasahi" target="_blank" rel="noopener">아사히신문 우주부</a></dd></div>
+            <div><dt>날짜 확인</dt><dd>설명에 촬영 시각과 장소, 화면에 시각 표시</dd></div>
+          </dl>
+          <a class="yt" href="https://www.youtube.com/watch?v=u6vF1-qPId8" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </div>
+      </article>
+      <article class="vid">
+        <a class="play" href="https://www.youtube.com/watch?v=q_jW41r8s2s" target="_blank" rel="noopener" data-v="q_jW41r8s2s" data-t="0" data-title="별똥별 구경 온 여우가 카메라를 넘어뜨리다" aria-label="영상 재생: 별똥별 구경 온 여우가 카메라를 넘어뜨리다"><img src="https://i.ytimg.com/vi/q_jW41r8s2s/hqdefault.jpg" alt="" loading="lazy" width="1280" height="720"><i aria-hidden="true"></i></a>
+        <div class="txt">
+          <h3>별똥별 구경 온 여우가 카메라를 넘어뜨리다</h3>
+          <p>밤새 구름이 거의 없던 바닷가 마을의 기록입니다. 중간에 여우가 카메라를 쓰러뜨리는 장면이 그대로 들어 있습니다.</p>
+          <dl>
+            <div><dt>찍은 곳</dt><dd>일본 홋카이도 구시로초 센포시 마을</dd></div>
+            <div><dt>찍은 때</dt><dd>2026년 12월 14일 밤 10시~15일 새벽 2시</dd></div>
+            <div><dt>길이</dt><dd>2분 40초</dd></div>
+            <div><dt>출처</dt><dd><a href="https://www.youtube.com/@KyodoNews" target="_blank" rel="noopener">교도통신</a></dd></div>
+            <div><dt>날짜 확인</dt><dd>설명에 날짜와 장소, 4시간 원본 생중계도 공개</dd></div>
+          </dl>
+          <a class="yt" href="https://www.youtube.com/watch?v=q_jW41r8s2s" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </div>
+      </article>
+      <article class="vid">
+        <a class="play" href="https://www.youtube.com/watch?v=dBCzW-Hcs1Y" target="_blank" rel="noopener" data-v="dBCzW-Hcs1Y" data-t="0" data-title="화산 꼭대기 천문대 위로 쏟아진 별똥별" aria-label="영상 재생: 화산 꼭대기 천문대 위로 쏟아진 별똥별"><img src="https://i.ytimg.com/vi/dBCzW-Hcs1Y/hqdefault.jpg" alt="" loading="lazy" width="1280" height="720"><i aria-hidden="true"></i></a>
+        <div class="txt">
+          <h3>화산 꼭대기 천문대 위로 쏟아진 별똥별</h3>
+          <p>일본 국립천문대와 아사히신문이 함께 운영하는 카메라 영상에서 고른 장면입니다. 여러 개가 한꺼번에 떨어지는 순간이 많습니다.</p>
+          <dl>
+            <div><dt>찍은 곳</dt><dd>미국 하와이 마우나케아산</dd></div>
+            <div><dt>찍은 때</dt><dd>2026년 12월 12일 저녁~13일 새벽(현지), 극대 하루 전</dd></div>
+            <div><dt>길이</dt><dd>3분 7초</dd></div>
+            <div><dt>출처</dt><dd><a href="https://www.youtube.com/@ichitanaka" target="_blank" rel="noopener">다나카 이치(하와이 별하늘 카메라 관리자)</a></dd></div>
+            <div><dt>날짜 확인</dt><dd>제목의 날짜(세계시 12월 13일)와 화면 속 현지 시계가 일치</dd></div>
+          </dl>
+          <a class="yt" href="https://www.youtube.com/watch?v=dBCzW-Hcs1Y" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </div>
+      </article>
+      <article class="vid">
+        <a class="play" href="https://www.youtube.com/watch?v=oPebz654VxI" target="_blank" rel="noopener" data-v="oPebz654VxI" data-t="0" data-title="하룻밤에 별똥별 자국 2,437개" aria-label="영상 재생: 하룻밤에 별똥별 자국 2,437개"><img src="https://i.ytimg.com/vi/oPebz654VxI/hqdefault.jpg" alt="" loading="lazy" width="1280" height="720"><i aria-hidden="true"></i></a>
+        <div class="txt">
+          <h3>하룻밤에 별똥별 자국 2,437개</h3>
+          <p>카메라가 잡은 것 중 392장면을 골랐고, 끝부분에 그날 밤 자국을 한 장에 모은 그림이 나옵니다. 2,437은 카메라가 센 횟수로, 관측자가 밝힌 숫자입니다.</p>
+          <dl>
+            <div><dt>찍은 곳</dt><dd>미국 미네소타주 호카 근처 루트강 골짜기</dd></div>
+            <div><dt>찍은 때</dt><dd>2026년 12월 13일 밤~14일 새벽(현지)</dd></div>
+            <div><dt>길이</dt><dd>23분 11초</dd></div>
+            <div><dt>출처</dt><dd><a href="https://www.youtube.com/@daycreek" target="_blank" rel="noopener">앨런 스탠커비츠(관측자)</a></dd></div>
+            <div><dt>날짜 확인</dt><dd>설명에 날짜와 장소, 화면에 현지 시각 표시</dd></div>
+          </dl>
+          <a class="yt" href="https://www.youtube.com/watch?v=oPebz654VxI" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </div>
+      </article>
+      <article class="vid">
+        <a class="play" href="https://www.youtube.com/watch?v=fLtNdeME0QM" target="_blank" rel="noopener" data-v="fLtNdeME0QM" data-t="0" data-title="바닷가 바위 위로 떨어진 별똥별" aria-label="영상 재생: 바닷가 바위 위로 떨어진 별똥별"><img src="https://i.ytimg.com/vi/fLtNdeME0QM/hqdefault.jpg" alt="" loading="lazy" width="1280" height="720"><i aria-hidden="true"></i></a>
+        <div class="txt">
+          <h3>바닷가 바위 위로 떨어진 별똥별</h3>
+          <p>천문 관찰관이 올린 짧은 바닷가 영상입니다. 물가에 앉아 하늘을 보는 느낌으로 보세요.</p>
+          <dl>
+            <div><dt>찍은 곳</dt><dd>일본 이와테현 미야코 조도가하마</dd></div>
+            <div><dt>찍은 때</dt><dd>2026년 12월 15일 새벽</dd></div>
+            <div><dt>길이</dt><dd>17초 · 세로 영상</dd></div>
+            <div><dt>출처</dt><dd><a href="https://www.youtube.com/@mantenboshi_noto" target="_blank" rel="noopener">이시카와현 야나기다 별 관찰관 「만천성」</a></dd></div>
+            <div><dt>날짜 확인</dt><dd>설명에 「12월 15일 새벽 촬영」과 장소</dd></div>
+          </dl>
+          <a class="yt" href="https://www.youtube.com/watch?v=fLtNdeME0QM" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </div>
+      </article>
+      </div>
+    </section>
+
+    <section id="ko">
+      <h2>우리말 해설로 다시 보기</h2>
+      <p class="sub">14일 밤 전국에 구름이 끼어, 국내 과학관들은 하와이 하늘을 연결해 보여 주었습니다. 올해 우리나라 하늘에서 찍힌 영상은 12월 15일까지 날짜와 장소가 확인되는 것을 찾지 못했습니다.</p>
+      <div class="grid">
+      <article class="vid">
+        <a class="play" href="https://www.youtube.com/watch?v=Rwb9SCfHoQ8&amp;t=8045s" target="_blank" rel="noopener" data-v="Rwb9SCfHoQ8" data-t="8045" data-title="국립과천과학관 특별 생중계 다시 보기" aria-label="영상 재생: 국립과천과학관 특별 생중계 다시 보기"><img src="https://i.ytimg.com/vi/Rwb9SCfHoQ8/hqdefault.jpg" alt="" loading="lazy" width="1280" height="720"><i aria-hidden="true"></i></a>
+        <div class="txt">
+          <h3>국립과천과학관 특별 생중계 다시 보기</h3>
+          <p>과학관 해설진이 유성우와 우주 이야기를 우리말로 풀어 줍니다. 국내외 네 곳을 연결했고, 이 구간의 하늘은 하와이입니다.</p>
+          <dl>
+            <div><dt>찍은 곳</dt><dd>하와이 마우나케아 하늘(과천 스튜디오 해설)</dd></div>
+            <div><dt>찍은 때</dt><dd>2026년 12월 14일 밤 9시~15일 새벽 1시</dd></div>
+            <div><dt>길이</dt><dd>4시간 12분 · 2시간 14분부터 재생</dd></div>
+            <div><dt>출처</dt><dd><a href="https://www.youtube.com/@gnsmscience" target="_blank" rel="noopener">국립과천과학관</a></dd></div>
+            <div><dt>날짜 확인</dt><dd>방송 시각과 화면 속 시계(2026.12.14)가 일치</dd></div>
+          </dl>
+          <a class="yt" href="https://www.youtube.com/watch?v=Rwb9SCfHoQ8&amp;t=8045s" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </div>
+      </article>
+      <article class="vid">
+        <a class="play" href="https://www.youtube.com/watch?v=-L1hMldy3Eo&amp;t=11930s" target="_blank" rel="noopener" data-v="-L1hMldy3Eo" data-t="11930" data-title="어린이천문대 실시간 관측회 다시 보기" aria-label="영상 재생: 어린이천문대 실시간 관측회 다시 보기"><img src="https://i.ytimg.com/vi/-L1hMldy3Eo/hqdefault.jpg" alt="" loading="lazy" width="1280" height="720"><i aria-hidden="true"></i></a>
+        <div class="txt">
+          <h3>어린이천문대 실시간 관측회 다시 보기</h3>
+          <p>아이와 함께 듣기 좋은 해설입니다. 제목에는 홍천관측소가 있지만, 이 구간에 나오는 하늘은 하와이입니다.</p>
+          <dl>
+            <div><dt>찍은 곳</dt><dd>하와이 마우나케아 하늘(일산 어린이천문대 해설)</dd></div>
+            <div><dt>찍은 때</dt><dd>2026년 12월 14일 밤 8시 반~15일 0시 무렵</dd></div>
+            <div><dt>길이</dt><dd>3시간 38분 · 별똥별이 보이는 3시간 18분부터</dd></div>
+            <div><dt>출처</dt><dd><a href="https://www.youtube.com/@astrocamp-2003" target="_blank" rel="noopener">어린이천문대</a></dd></div>
+            <div><dt>날짜 확인</dt><dd>방송 시각과 화면 속 시계(2026.12.14)가 일치</dd></div>
+          </dl>
+          <a class="yt" href="https://www.youtube.com/watch?v=-L1hMldy3Eo&amp;t=11930s" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </div>
+      </article>
+      </div>
+    </section>
+
+    <section id="why">
+      <h2>별똥별은 왜 해마다 이맘때 쏟아질까</h2>
+      <div class="why">
+        <div>
+          <p><b>소행성이 흘린 부스러기 길을 지구가 지나가기 때문입니다.</b> 소행성 파에톤(3200 Phaethon)은 1년 5개월쯤마다 태양을 한 바퀴 돕니다. 수성보다도 태양에 훨씬 가까이 다가가는 별난 길을 다니는데, 그 길을 따라 작은 부스러기가 띠처럼 흩어져 있습니다.</p>
+          <p>지구는 해마다 12월 중순에 이 띠를 가로지릅니다. 크기가 <b>1밀리미터에서 몇 센티미터</b>인 알갱이가 1초에 35킬로미터로 공기에 부딪히며 빛을 내는 것이 별똥별입니다.</p>
+          <p>별똥별들이 쌍둥이자리 쪽 한 점에서 퍼져 나오는 것처럼 보여서 이 이름이 붙었습니다. 쌍둥이자리 별이 떨어지는 것은 아닙니다.</p>
+          <p>유성우는 대부분 혜성이 남긴 먼지에서 생깁니다. 소행성이 어떻게 이렇게 많은 부스러기를 흘렸는지는 아직 연구하고 있습니다.</p>
+        </div>
+        <figure>
+          <svg viewBox="-262 -128 400 256" role="img" aria-label="파에톤이 지나는 길쭉한 길과 지구가 도는 둥근 길이 만나는 곳에서 유성우가 생기는 그림" font-family="IBM Plex Sans KR, sans-serif" font-size="12">
+            <circle r="100" fill="none" stroke="#8fc3ff" stroke-opacity=".6"/>
+            <ellipse cx="-113.1" rx="127.1" ry="58" fill="none" stroke="#e9eef8" stroke-opacity=".13" stroke-width="13"/>
+            <ellipse cx="-113.1" rx="127.1" ry="58" fill="none" stroke="#e9eef8" stroke-opacity=".75" stroke-width="2" stroke-dasharray=".5 5" stroke-linecap="round"/>
+            <circle r="8" fill="#f4b968"/><text x="18" y="4" fill="#e9eef8">태양</text>
+            <circle cx="-82.7" cy="-56.2" r="6" fill="#8fc3ff"/>
+            <path d="M-90 -64L-112 -90" stroke="#98a3bb"/><text x="-118" y="-96" fill="#e9eef8" text-anchor="end">12월 중순의 지구</text>
+            <circle cx="-226" cy="26.6" r="4" fill="#e9eef8"/><text x="-212" y="31" fill="#e9eef8">파에톤</text>
+            <text x="0" y="121" fill="#8fc3ff" text-anchor="middle">지구가 도는 길</text>
+            <text x="-170" y="80" fill="#c6cfe2" text-anchor="middle">부스러기 띠</text>
+          </svg>
+          <figcaption>위에서 본 모식도입니다. 실제 두 길은 서로 기울어 있어 부스러기 띠와는 한쪽에서만 만납니다. 파에톤의 위치는 보기로 찍은 것입니다.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="sources">
+      <h2>출처</h2>
+      <ul class="src">
+        <li>극대 시각·활동 기간·시간당 개수·속도: <a href="https://www.imo.net/files/meteor-shower/cal2026.pdf" target="_blank" rel="noopener">국제유성기구(IMO) 2026년 유성우 달력</a>(12월 14일 14시 세계시 = 한국 밤 11시), <a href="https://www.kasi.re.kr/publication/post/newsMaterial/32192" target="_blank" rel="noopener">한국천문연구원 2026년 천문현상</a>. 극대는 예보 시각이며, 관측 집계 결과는 아직 반영하지 않았습니다.</li>
+        <li>달 지는 시각(서울): <a href="https://www.khan.co.kr/article/202612141255001/" target="_blank" rel="noopener">경향신문 2026-12-14</a>. 달의 밝은 면 비율은 극대 시각을 넣어 직접 계산한 값입니다.</li>
+        <li>14일 밤 국내 날씨: <a href="https://www.youtube.com/watch?v=3TUusb9pnyU" target="_blank" rel="noopener">YTN 2026-12-15</a></li>
+        <li>파에톤과 별똥별이 생기는 까닭: <a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/" target="_blank" rel="noopener">NASA 쌍둥이자리 유성우</a>, <a href="https://www.nao.ac.jp/contents/astro/sky/2026/12/2026geminids-factsheet.pdf" target="_blank" rel="noopener">일본 국립천문대 2026년 해설 자료</a></li>
+        <li>영상과 미리보기 그림의 권리는 각 출처에 있습니다. 파일을 옮겨 싣지 않고 유튜브의 퍼가기 기능으로 원본을 그대로 재생합니다. 원본이 지워지거나 퍼가기가 막히면 「유튜브에서 보기」로 열어 주세요.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>우리의 우주 · cosmos.shala.kr · 2026년 12월 15일 확인</footer>
+</div>
+<script>
+// 누를 때만 유튜브를 불러온다(첫 화면이 가볍고, 누르기 전에는 유튜브 재생기가 없다). 한 번에 하나만 재생
+(function(){
+  var cur=null;
+  function stop(){ if(cur){ cur.frame.replaceWith(cur.link); cur=null; } }
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a.play'); if(!a||e.metaKey||e.ctrlKey||e.shiftKey) return;
+    e.preventDefault(); stop();
+    var d=document.createElement('div'); d.className='frame';
+    var f=document.createElement('iframe'), t=+a.dataset.t;
+    f.title=a.dataset.title; f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen=true;
+    f.referrerPolicy='strict-origin-when-cross-origin';
+    f.src='https://www.youtube-nocookie.com/embed/'+a.dataset.v+'?autoplay=1&playsinline=1&rel=0&hl=ko'+(t?'&start='+t:'');
+    // 유튜브가 뜰 때까지 미리보기 그림과 안내를 뒤에 깔아 둔다
+    var w=document.createElement('span'); w.textContent='영상을 불러오는 중'; d.appendChild(a.querySelector('img').cloneNode()); d.appendChild(w);
+    d.appendChild(f); a.replaceWith(d); cur={frame:d,link:a}; f.focus();
+  });
+})();
+</script>
+</body>
+</html>
